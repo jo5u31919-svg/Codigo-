@@ -1,0 +1,6 @@
+{
+  "name": "Precios por Código",
+  "description": "Aplicación nativa ligera y offline para registrar y actualizar precios locales por código de barras, EAN/UPC o SKU.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
