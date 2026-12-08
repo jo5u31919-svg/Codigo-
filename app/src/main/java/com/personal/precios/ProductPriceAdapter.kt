@@ -1,10 +1,12 @@
 package com.personal.precios
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.example.R
 import com.example.databinding.ItemProductPriceBinding
 import java.text.DateFormat
 import java.util.Date
@@ -39,15 +41,26 @@ class ProductPriceAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(item: ProductPrice) {
+            val context = binding.root.context
+            val notSet = context.getString(R.string.price_not_set)
+
             binding.tvItemCode.text = item.code
             if (item.name.isNotEmpty()) {
-                binding.tvItemName.visibility = android.view.View.VISIBLE
+                binding.tvItemName.visibility = View.VISIBLE
                 binding.tvItemName.text = item.name
             } else {
-                binding.tvItemName.visibility = android.view.View.GONE
+                binding.tvItemName.visibility = View.GONE
                 binding.tvItemName.text = ""
             }
-            binding.tvItemPrice.text = PriceStorage.formatCurrency(item.price)
+
+            val usdText = item.usd?.let { PriceStorage.formatUsdAmount(it) } ?: notSet
+            val bsText = item.bs?.let { PriceStorage.formatBsAmount(it) } ?: notSet
+            val copText = item.cop?.let { PriceStorage.formatCopAmount(it) } ?: notSet
+
+            binding.tvItemUsd.text = context.getString(R.string.label_usd_value, usdText)
+            binding.tvItemBs.text = context.getString(R.string.label_bs_value, bsText)
+            binding.tvItemCop.text = context.getString(R.string.label_cop_value, copText)
+
             binding.tvItemDate.text = if (item.updatedAt > 0L) {
                 dateFormatter.format(Date(item.updatedAt))
             } else {

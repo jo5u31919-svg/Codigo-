@@ -32,12 +32,13 @@ class MainActivity : AppCompatActivity() {
     private var lastAutoLoadedCode: String? = null
     private var isUpdatingFieldsProgrammatically = false
     private var allItems: List<ProductPrice> = emptyList()
+    private var pendingScanMode: ScanMode = ScanMode.BARCODE
 
     private val cameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            openBarcodeScanner()
+            openCameraScanner(pendingScanMode)
         } else {
             showMessage(getString(R.string.scanner_permission_denied))
         }
@@ -98,14 +99,13 @@ class MainActivity : AppCompatActivity() {
             handleCodeLookup(code)
         }
 
-        // Support both soft keyboard "Next" and hardware USB/Bluetooth barcode scanners sending Enter
         binding.etCode.setOnEditorActionListener { _, actionId, event ->
             val isEnterKey = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
             if (actionId == EditorInfo.IME_ACTION_NEXT || actionId == EditorInfo.IME_ACTION_DONE || isEnterKey) {
                 val currentCode = PriceStorage.normalizeCode(binding.etCode.text?.toString().orEmpty())
                 val existing = storage.get(currentCode)
                 if (existing != null && existing.name.isNotEmpty()) {
-                    focusPriceInput()
+                    focusUsdInput()
                 } else {
                     focusNameInput()
                 }
@@ -118,20 +118,50 @@ class MainActivity : AppCompatActivity() {
         binding.etName.setOnEditorActionListener { _, actionId, event ->
             val isEnterKey = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
             if (actionId == EditorInfo.IME_ACTION_NEXT || actionId == EditorInfo.IME_ACTION_DONE || isEnterKey) {
-                focusPriceInput()
+                focusUsdInput()
                 true
             } else {
                 false
             }
         }
 
-        binding.etPrice.doAfterTextChanged {
+        binding.etPriceUsd.doAfterTextChanged {
             if (!isUpdatingFieldsProgrammatically) {
-                binding.tilPrice.error = null
+                clearPriceErrors()
+            }
+        }
+        binding.etPriceBs.doAfterTextChanged {
+            if (!isUpdatingFieldsProgrammatically) {
+                clearPriceErrors()
+            }
+        }
+        binding.etPriceCop.doAfterTextChanged {
+            if (!isUpdatingFieldsProgrammatically) {
+                clearPriceErrors()
             }
         }
 
-        binding.etPrice.setOnEditorActionListener { _, actionId, event ->
+        binding.etPriceUsd.setOnEditorActionListener { _, actionId, event ->
+            val isEnterKey = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
+            if (actionId == EditorInfo.IME_ACTION_NEXT || actionId == EditorInfo.IME_ACTION_DONE || isEnterKey) {
+                focusBsInput()
+                true
+            } else {
+                false
+            }
+        }
+
+        binding.etPriceBs.setOnEditorActionListener { _, actionId, event ->
+            val isEnterKey = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
+            if (actionId == EditorInfo.IME_ACTION_NEXT || actionId == EditorInfo.IME_ACTION_DONE || isEnterKey) {
+                focusCopInput()
+                true
+            } else {
+                false
+            }
+        }
+
+        binding.etPriceCop.setOnEditorActionListener { _, actionId, event ->
             val isEnterKey = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
             if (actionId == EditorInfo.IME_ACTION_DONE || isEnterKey) {
                 saveCurrentProduct()
@@ -152,7 +182,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnScan.setOnClickListener {
-            launchCameraScanner()
+            launchCameraScanner(ScanMode.BARCODE)
+        }
+
+        binding.btnScanOcr.setOnClickListener {
+            launchCameraScanner(ScanMode.OCR)
         }
 
         binding.btnCopyList.setOnClickListener {
@@ -166,7 +200,7 @@ class MainActivity : AppCompatActivity() {
             binding.bannerExisting.visibility = View.VISIBLE
             binding.tvExistingBanner.text = getString(
                 R.string.existing_price_banner,
-                PriceStorage.formatCurrency(existing.price)
+                PriceStorage.formatSummary(existing)
             )
             binding.btnSave.setText(R.string.action_update)
 
@@ -174,8 +208,18 @@ class MainActivity : AppCompatActivity() {
                 isUpdatingFieldsProgrammatically = true
                 binding.etName.setText(existing.name)
                 binding.etName.setSelection(existing.name.length)
-                binding.etPrice.setText(PriceStorage.formatEditablePrice(existing.price))
-                binding.etPrice.setSelection(binding.etPrice.text?.length ?: 0)
+
+                val usdText = existing.usd?.let { PriceStorage.formatEditableDecimal(it) }.orEmpty()
+                val bsText = existing.bs?.let { PriceStorage.formatEditableDecimal(it) }.orEmpty()
+                val copText = existing.cop?.let { PriceStorage.formatEditableCop(it) }.orEmpty()
+
+                binding.etPriceUsd.setText(usdText)
+                binding.etPriceUsd.setSelection(usdText.length)
+                binding.etPriceBs.setText(bsText)
+                binding.etPriceBs.setSelection(bsText.length)
+                binding.etPriceCop.setText(copText)
+                binding.etPriceCop.setSelection(copText.length)
+
                 isUpdatingFieldsProgrammatically = false
                 lastAutoLoadedCode = existing.code
             }
@@ -186,7 +230,9 @@ class MainActivity : AppCompatActivity() {
             if (lastAutoLoadedCode != null) {
                 isUpdatingFieldsProgrammatically = true
                 binding.etName.text?.clear()
-                binding.etPrice.text?.clear()
+                binding.etPriceUsd.text?.clear()
+                binding.etPriceBs.text?.clear()
+                binding.etPriceCop.text?.clear()
                 isUpdatingFieldsProgrammatically = false
                 lastAutoLoadedCode = null
             }
@@ -201,22 +247,49 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val price = PriceStorage.parsePriceInput(binding.etPrice.text?.toString().orEmpty())
-        if (price == null) {
-            binding.tilPrice.error = getString(R.string.error_invalid_price)
-            focusPriceInput()
+        val rawUsd = binding.etPriceUsd.text?.toString().orEmpty().trim()
+        val rawBs = binding.etPriceBs.text?.toString().orEmpty().trim()
+        val rawCop = binding.etPriceCop.text?.toString().orEmpty().trim()
+
+        val usd = if (rawUsd.isEmpty()) null else PriceStorage.parsePriceInput(rawUsd)
+        if (rawUsd.isNotEmpty() && usd == null) {
+            binding.tilPriceUsd.error = getString(R.string.error_invalid_price)
+            focusUsdInput()
+            return
+        }
+
+        val bs = if (rawBs.isEmpty()) null else PriceStorage.parsePriceInput(rawBs)
+        if (rawBs.isNotEmpty() && bs == null) {
+            binding.tilPriceBs.error = getString(R.string.error_invalid_price)
+            focusBsInput()
+            return
+        }
+
+        val cop = if (rawCop.isEmpty()) null else PriceStorage.parsePriceInput(rawCop)
+        if (rawCop.isNotEmpty() && cop == null) {
+            binding.tilPriceCop.error = getString(R.string.error_invalid_price)
+            focusCopInput()
+            return
+        }
+
+        if (usd == null && bs == null && cop == null) {
+            binding.tilPriceUsd.error = getString(R.string.error_invalid_price)
+            showMessage(getString(R.string.error_at_least_one_price))
+            focusUsdInput()
             return
         }
 
         val name = PriceStorage.normalizeName(binding.etName.text?.toString().orEmpty())
-        val existed = storage.saveOrUpdate(code, price, name)
+        val existed = storage.saveOrUpdate(code = code, usd = usd, bs = bs, cop = cop, name = name)
         refreshProductList()
 
-        val formattedPrice = PriceStorage.formatCurrency(price)
+        val savedSummary = PriceStorage.formatSummary(
+            ProductPrice(code = code, usd = usd, bs = bs, cop = cop, updatedAt = 0L, name = name)
+        )
         val feedback = if (existed) {
-            getString(R.string.msg_updated, code, formattedPrice)
+            getString(R.string.msg_updated, code, savedSummary)
         } else {
-            getString(R.string.msg_saved, code, formattedPrice)
+            getString(R.string.msg_saved, code, savedSummary)
         }
         showMessage(feedback)
 
@@ -228,22 +301,30 @@ class MainActivity : AppCompatActivity() {
         isUpdatingFieldsProgrammatically = true
         binding.etCode.text?.clear()
         binding.etName.text?.clear()
-        binding.etPrice.text?.clear()
+        binding.etPriceUsd.text?.clear()
+        binding.etPriceBs.text?.clear()
+        binding.etPriceCop.text?.clear()
         isUpdatingFieldsProgrammatically = false
 
         binding.tilCode.error = null
-        binding.tilPrice.error = null
+        clearPriceErrors()
         binding.bannerExisting.visibility = View.GONE
         binding.btnSave.setText(R.string.action_save)
 
         focusCodeInput()
     }
 
+    private fun clearPriceErrors() {
+        binding.tilPriceUsd.error = null
+        binding.tilPriceBs.error = null
+        binding.tilPriceCop.error = null
+    }
+
     private fun loadProductForEditing(item: ProductPrice) {
         lastAutoLoadedCode = null
         binding.etCode.setText(item.code)
         binding.etCode.setSelection(item.code.length)
-        focusPriceInput()
+        focusUsdInput()
         showMessage(getString(R.string.msg_code_loaded, item.code))
     }
 
@@ -316,22 +397,24 @@ class MainActivity : AppCompatActivity() {
         showMessage(getString(R.string.msg_copied_list, allItems.size))
     }
 
-    private fun launchCameraScanner() {
+    private fun launchCameraScanner(mode: ScanMode) {
+        pendingScanMode = mode
         val granted = ContextCompat.checkSelfPermission(
             this,
             Manifest.permission.CAMERA
         ) == PackageManager.PERMISSION_GRANTED
 
         if (granted) {
-            openBarcodeScanner()
+            openCameraScanner(mode)
         } else {
             cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
-    private fun openBarcodeScanner() {
+    private fun openCameraScanner(mode: ScanMode) {
         BarcodeScannerDialog(
             contextOwner = this,
+            initialMode = mode,
             onBarcodeScanned = { scannedCode ->
                 binding.root.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                 lastAutoLoadedCode = null
@@ -339,15 +422,54 @@ class MainActivity : AppCompatActivity() {
                 binding.etCode.setSelection(scannedCode.length)
                 val existing = storage.get(scannedCode)
                 if (existing != null && existing.name.isNotEmpty()) {
-                    focusPriceInput()
+                    focusUsdInput()
                 } else {
                     focusNameInput()
                 }
+            },
+            onOcrScanned = { ocrResult ->
+                applyOcrResult(ocrResult)
             },
             onError = {
                 showMessage(getString(R.string.scanner_error))
             }
         ).show()
+    }
+
+    private fun applyOcrResult(result: OcrConsultorResult) {
+        binding.root.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        isUpdatingFieldsProgrammatically = true
+
+        // Prevent handleCodeLookup from overwriting newly scanned OCR values if code already exists
+        lastAutoLoadedCode = result.code.ifEmpty { null }
+        binding.etCode.setText(result.code)
+        binding.etCode.setSelection(result.code.length)
+
+        binding.etName.setText(result.name)
+        binding.etName.setSelection(result.name.length)
+
+        val usdText = result.usd?.let { PriceStorage.formatEditableDecimal(it) }.orEmpty()
+        val bsText = result.bs?.let { PriceStorage.formatEditableDecimal(it) }.orEmpty()
+        val copText = result.cop?.let { PriceStorage.formatEditableDecimal(it) }.orEmpty()
+
+        binding.etPriceUsd.setText(usdText)
+        binding.etPriceUsd.setSelection(usdText.length)
+        binding.etPriceBs.setText(bsText)
+        binding.etPriceBs.setSelection(bsText.length)
+        binding.etPriceCop.setText(copText)
+        binding.etPriceCop.setSelection(copText.length)
+
+        binding.tilCode.error = null
+        clearPriceErrors()
+        isUpdatingFieldsProgrammatically = false
+
+        when {
+            result.code.isEmpty() -> focusCodeInput()
+            result.usd == null && result.bs == null && result.cop == null -> focusUsdInput()
+            else -> binding.etPriceUsd.requestFocus()
+        }
+
+        showMessage(getString(R.string.msg_ocr_loaded))
     }
 
     private fun focusCodeInput() {
@@ -359,9 +481,19 @@ class MainActivity : AppCompatActivity() {
         binding.etName.setSelection(binding.etName.text?.length ?: 0)
     }
 
-    private fun focusPriceInput() {
-        binding.etPrice.requestFocus()
-        binding.etPrice.selectAll()
+    private fun focusUsdInput() {
+        binding.etPriceUsd.requestFocus()
+        binding.etPriceUsd.selectAll()
+    }
+
+    private fun focusBsInput() {
+        binding.etPriceBs.requestFocus()
+        binding.etPriceBs.selectAll()
+    }
+
+    private fun focusCopInput() {
+        binding.etPriceCop.requestFocus()
+        binding.etPriceCop.selectAll()
     }
 
     private fun showMessage(message: String) {

@@ -155,7 +155,7 @@
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnScan"
                             style="@style/Widget.Material3.Button.TonalButton"
-                            android:layout_width="56dp"
+                            android:layout_width="52dp"
                             android:layout_height="56dp"
                             android:layout_marginStart="8dp"
                             android:layout_marginTop="4dp"
@@ -168,8 +168,27 @@
                             app:icon="@drawable/ic_barcode_scanner"
                             app:iconGravity="textStart"
                             app:iconPadding="0dp"
-                            app:iconSize="26dp"
+                            app:iconSize="24dp"
                             app:iconTint="@color/brand_on_primary_container" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnScanOcr"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="52dp"
+                            android:layout_height="56dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_marginTop="4dp"
+                            android:contentDescription="@string/cd_scan_ocr"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:padding="0dp"
+                            app:backgroundTint="@color/brand_secondary_container"
+                            app:cornerRadius="14dp"
+                            app:icon="@drawable/ic_document_scanner"
+                            app:iconGravity="textStart"
+                            app:iconPadding="0dp"
+                            app:iconSize="24dp"
+                            app:iconTint="@color/brand_on_secondary_container" />
                     </LinearLayout>
 
                     <!-- Existing Price Highlight Banner -->
@@ -225,30 +244,88 @@
                             android:textSize="15sp" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- Price & Save Row -->
+                    <!-- Three Currencies Row: USD, Bs, COP -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:gravity="top"
+                        android:baselineAligned="false"
                         android:orientation="horizontal">
 
                         <com.google.android.material.textfield.TextInputLayout
-                            android:id="@+id/tilPrice"
+                            android:id="@+id/tilPriceUsd"
                             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
-                            android:hint="@string/hint_price"
+                            android:hint="@string/hint_price_usd"
                             app:boxCornerRadiusBottomEnd="14dp"
                             app:boxCornerRadiusBottomStart="14dp"
                             app:boxCornerRadiusTopEnd="14dp"
                             app:boxCornerRadiusTopStart="14dp"
-                            app:prefixText="@string/currency_prefix"
+                            app:prefixText="@string/prefix_usd"
                             app:prefixTextColor="@color/brand_primary">
 
                             <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etPrice"
+                                android:id="@+id/etPriceUsd"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:digits="0123456789.,"
+                                android:imeOptions="actionNext"
+                                android:inputType="numberDecimal"
+                                android:maxLines="1"
+                                android:singleLine="true"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/tilPriceBs"
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:hint="@string/hint_price_bs"
+                            app:boxCornerRadiusBottomEnd="14dp"
+                            app:boxCornerRadiusBottomStart="14dp"
+                            app:boxCornerRadiusTopEnd="14dp"
+                            app:boxCornerRadiusTopStart="14dp"
+                            app:prefixText="@string/prefix_bs"
+                            app:prefixTextColor="@color/brand_primary">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etPriceBs"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:digits="0123456789.,"
+                                android:imeOptions="actionNext"
+                                android:inputType="numberDecimal"
+                                android:maxLines="1"
+                                android:singleLine="true"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/tilPriceCop"
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:hint="@string/hint_price_cop"
+                            app:boxCornerRadiusBottomEnd="14dp"
+                            app:boxCornerRadiusBottomStart="14dp"
+                            app:boxCornerRadiusTopEnd="14dp"
+                            app:boxCornerRadiusTopStart="14dp"
+                            app:prefixText="@string/prefix_cop"
+                            app:prefixTextColor="@color/brand_primary">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etPriceCop"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:digits="0123456789.,"
@@ -257,26 +334,24 @@
                                 android:maxLines="1"
                                 android:singleLine="true"
                                 android:textColor="@color/text_primary"
-                                android:textSize="18sp"
+                                android:textSize="15sp"
                                 android:textStyle="bold" />
                         </com.google.android.material.textfield.TextInputLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnSave"
-                            style="@style/Widget.Material3.Button"
-                            android:layout_width="wrap_content"
-                            android:layout_height="56dp"
-                            android:layout_marginStart="8dp"
-                            android:layout_marginTop="4dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minWidth="124dp"
-                            android:text="@string/action_save"
-                            android:textColor="@color/brand_on_primary"
-                            android:textStyle="bold"
-                            app:backgroundTint="@color/brand_primary"
-                            app:cornerRadius="14dp" />
                     </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSave"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="10dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="@string/action_save"
+                        android:textColor="@color/brand_on_primary"
+                        android:textStyle="bold"
+                        app:backgroundTint="@color/brand_primary"
+                        app:cornerRadius="14dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

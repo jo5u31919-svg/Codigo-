@@ -5,9 +5,14 @@
 
     <string name="hint_code">Código (barras, EAN/UPC o SKU)</string>
     <string name="hint_name">Nombre del producto (opcional)</string>
-    <string name="hint_price">Precio</string>
+    <string name="hint_price_usd">USD</string>
+    <string name="hint_price_bs">Bolívares</string>
+    <string name="hint_price_cop">COP</string>
     <string name="hint_search">Filtrar por código o nombre…</string>
-    <string name="currency_prefix">$</string>
+
+    <string name="prefix_usd">$</string>
+    <string name="prefix_bs">Bs</string>
+    <string name="prefix_cop">$</string>
 
     <string name="action_save">Guardar</string>
     <string name="action_update">Actualizar</string>
@@ -15,30 +20,45 @@
     <string name="action_undo">Deshacer</string>
     <string name="action_close">Cerrar</string>
 
-    <string name="existing_price_banner">Código registrado • Precio anterior: %1$s</string>
+    <string name="existing_price_banner">Código registrado • Anterior: %1$s</string>
     <string name="saved_list_header">Guardados (%1$d)</string>
 
     <string name="error_empty_code">Ingresa o escanea un código primero.</string>
-    <string name="error_invalid_price">Ingresa un precio válido (ej. 24.50).</string>
+    <string name="error_invalid_price">Precio inválido.</string>
+    <string name="error_at_least_one_price">Ingresa al menos un precio (USD, Bs o COP).</string>
 
-    <string name="msg_saved">Guardado: %1$s → %2$s</string>
-    <string name="msg_updated">Actualizado: %1$s → %2$s</string>
+    <string name="label_usd_value">USD %1$s</string>
+    <string name="label_bs_value">Bs %1$s</string>
+    <string name="label_cop_value">COP %1$s</string>
+    <string name="price_not_set">—</string>
+
+    <string name="msg_saved">Guardado: %1$s (%2$s)</string>
+    <string name="msg_updated">Actualizado: %1$s (%2$s)</string>
     <string name="msg_deleted">Eliminado: %1$s</string>
     <string name="msg_copied_list">Lista copiada (%1$d productos)</string>
     <string name="msg_empty_copy">No hay productos para copiar.</string>
     <string name="msg_code_loaded">Código %1$s cargado para editar</string>
 
     <string name="empty_title">Sin precios registrados</string>
-    <string name="empty_subtitle">Escanea o escribe un código arriba, ingresa su precio y presiona Guardar.</string>
+    <string name="empty_subtitle">Escanea o escribe un código arriba, ingresa los precios y presiona Guardar.</string>
     <string name="empty_search_title">Sin coincidencias</string>
-    <string name="empty_search_subtitle">Ningún código coincide con tu búsqueda.</string>
+    <string name="empty_search_subtitle">Ningún código o nombre coincide con tu búsqueda.</string>
 
     <string name="scanner_title">Escanear código</string>
+    <string name="scanner_ocr_title">Escanear consultor (OCR)</string>
+    <string name="scanner_mode_barcode">Código</string>
+    <string name="scanner_mode_ocr">Consultor OCR</string>
     <string name="scanner_hint">Apunta la cámara al código de barras o QR</string>
+    <string name="scanner_ocr_hint">Encuadra la pantalla del consultor y pulsa Capturar</string>
+    <string name="scanner_capture_ocr">Capturar</string>
+    <string name="scanner_capturing_ocr">Leyendo…</string>
+    <string name="scanner_ocr_no_data">No se detectaron datos claros. Acerca la cámara e intenta de nuevo.</string>
     <string name="scanner_permission_denied">Se requiere permiso de cámara para escanear códigos.</string>
     <string name="scanner_error">No se pudo iniciar la cámara en este dispositivo.</string>
+    <string name="msg_ocr_loaded">Datos leídos por cámara. Revisa y pulsa Guardar o Actualizar.</string>
 
     <string name="cd_scan_barcode">Escanear código de barras con cámara</string>
+    <string name="cd_scan_ocr">Escanear pantalla del consultor de precios con OCR</string>
     <string name="cd_copy_list">Copiar lista de precios en texto plano</string>
     <string name="cd_delete_item">Eliminar producto</string>
     <string name="cd_empty_icon">Icono de etiqueta de precios vacía</string>
